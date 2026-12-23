@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alan Birimi Çevirici</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f4f5f2; --card: #fff; --text: #1d211c; --muted: #646b61;
+    --line: #d5d9d0; --accent: #2f7d4a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #141613; --card: #1e211c; --text: #e8ebe5; --muted: #9aa294; --line: #383d34; --accent: #6cc48a; }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    padding: 16px; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { width: 100%; max-width: 420px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 24px 20px; }
+  h1 { font-size: 1.35rem; margin: 0 0 4px; }
+  p { margin: 0 0 20px; color: var(--muted); font-size: .9rem; }
+  label { display: block; font-size: .85rem; color: var(--muted); margin: 14px 0 4px; }
+  input {
+    width: 100%; font: inherit; font-size: 1.25rem; padding: 12px; color: var(--text);
+    background: transparent; border: 1px solid var(--line); border-radius: 10px;
+    font-variant-numeric: tabular-nums;
+  }
+  input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+  input[aria-invalid="true"] { outline: 2px solid #c0392b; }
+  button {
+    margin-top: 20px; width: 100%; font: inherit; padding: 11px; border-radius: 10px;
+    border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Alan Birimi Çevirici</h1>
+  <p>Herhangi bir kutuya yazın, diğerleri anında hesaplansın. Ondalık için virgül kullanın.</p>
+
+  <label for="m2">Metrekare (m²)</label>
+  <input id="m2" data-factor="1" inputmode="decimal" autocomplete="off" placeholder="0">
+
+  <label for="donum">Dönüm (1.000 m²)</label>
+  <input id="donum" data-factor="1000" inputmode="decimal" autocomplete="off" placeholder="0">
+
+  <label for="hektar">Hektar (10.000 m²)</label>
+  <input id="hektar" data-factor="10000" inputmode="decimal" autocomplete="off" placeholder="0">
+
+  <label for="km2">Kilometrekare (km²)</label>
+  <input id="km2" data-factor="1000000" inputmode="decimal" autocomplete="off" placeholder="0">
+
+  <button type="button" id="temizle">Temizle</button>
+</main>
+<script>
+  const inputs = [...document.querySelectorAll('input')];
+  const format = new Intl.NumberFormat('tr-TR', { maximumSignificantDigits: 12 });
+
+  // Türkçe yazım: virgül ondalık, nokta binlik ayırıcı.
+  // Binlik kalıbına uymayan tek nokta (ör. 2.5) ondalık sayılır.
+  function parse(text) {
+    let s = text.replace(/\s/g, '');
+    if (/^([1-9]\d{0,2}(\.\d{3})+)(,\d*)?$/.test(s) || s.includes(',')) {
+      s = s.replace(/\./g, '').replace(',', '.');
+    }
+    return /^(\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : NaN;
+  }
+
+  function update(source) {
+    const value = parse(source.value);
+    const invalid = source.value.trim() !== '' && !Number.isFinite(value);
+    for (const input of inputs) {
+      input.setAttribute('aria-invalid', input === source && invalid);
+      if (input === source) continue;
+      input.value = Number.isFinite(value)
+        ? format.format(value * source.dataset.factor / input.dataset.factor)
+        : '';
+    }
+  }
+
+  inputs.forEach(input => {
+    input.addEventListener('input', () => update(input));
+    // Düzenlerken binlik noktaları kaldır: "25.000"den rakam silmek "25.00" (= 25) olmasın.
+    input.addEventListener('focus', () => {
+      if (/^[1-9]\d{0,2}(\.\d{3})+(,\d*)?$/.test(input.value)) {
+        input.value = input.value.replace(/\./g, '');
+      }
+    });
+  });
+
+  document.getElementById('temizle').addEventListener('click', () => {
+    inputs.forEach(input => { input.value = ''; input.removeAttribute('aria-invalid'); });
+    inputs[0].focus();
+  });
+</script>
+</body>
+</html>
